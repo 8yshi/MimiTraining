@@ -1,0 +1,19 @@
+{
+  "name": "耳トレ100 — 相対音感と読譜のトレーニング",
+  "short_name": "耳トレ100",
+  "description": "100日かけて相対音感と読譜力を育てるトレーニングアプリ。音程・和音・コード進行・聴音・読譜ドリル・視唱。",
+  "lang": "ja",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f1216",
+  "theme_color": "#0f1216",
+  "categories": ["education", "music"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

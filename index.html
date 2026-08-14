@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>耳トレ100</title>
+<meta name="description" content="100日で相対音感と読譜力を育てるトレーニングアプリ">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f7f9fb" media="(prefers-color-scheme: light)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="耳トレ100">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#0f1216; --panel:#171d24; --panel2:#1f262f; --panel3:#283039;
+  --fg:#e9eef3; --muted:#93a1b0; --line:#2b333d;
+  --accent:#5bc8a0; --accent-ink:#06231a;
+  --good:#5bc8a0; --bad:#e8807a; --warn:#e3ab5f; --info:#7fb3e8;
+  --r:14px; --r-sm:10px;
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: light){
+  :root{
+    --bg:#f7f9fb; --panel:#ffffff; --panel2:#eef2f6; --panel3:#e2e8ef;
+    --fg:#16202a; --muted:#5d6c7b; --line:#d8e0e8;
+    --accent:#1f9c76; --accent-ink:#ffffff;
+    --good:#1f9c76; --bad:#c8443c; --warn:#a56b12; --info:#2b6cb0;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--fg);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;
+  font-size:16px; line-height:1.6;
+  -webkit-text-size-adjust:100%;
+  -webkit-tap-highlight-color:transparent;
+  overscroll-behavior-y:contain;
+}
+.wrap{max-width:560px;margin:0 auto;padding:16px 16px calc(28px + var(--safe-b));}
+h1,h2,h3{line-height:1.35;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
+.screen{display:none}
+.screen.on{display:block;animation:fade .18s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* --- header --- */
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.brand{font-size:17px;font-weight:700;letter-spacing:.02em}
+.brand span{color:var(--accent)}
+.iconbtn{width:38px;height:38px;border-radius:11px;background:var(--panel2);display:grid;place-items:center;font-size:17px}
+.iconbtn:active{background:var(--panel3)}
+
+/* --- cards --- */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.card.tight{padding:13px 14px}
+.card h2{font-size:16px;margin-bottom:6px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.xsmall{font-size:12px}
+
+/* --- greeting --- */
+.greet{border-left:3px solid var(--accent)}
+.greet.tone-welcome_back{border-left-color:var(--info)}
+.greet.tone-restart{border-left-color:var(--warn)}
+.greet.tone-done{border-left-color:var(--good)}
+.greet h2{font-size:17px}
+.greet p{margin:6px 0 0;color:var(--muted);font-size:14px}
+
+/* --- stat row --- */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 8px;text-align:center}
+.stat b{display:block;font-size:20px;line-height:1.2}
+.stat i{display:block;font-style:normal;font-size:11px;color:var(--muted);margin-top:2px}
+
+/* --- buttons --- */
+.btn{display:block;width:100%;padding:14px 16px;border-radius:var(--r);background:var(--accent);color:var(--accent-ink);
+  font-weight:700;font-size:16px;text-align:center;margin-bottom:10px}
+.btn:active{filter:brightness(.92)}
+.btn.sub{background:var(--panel2);color:var(--fg);font-weight:600}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--fg);font-weight:600}
+.btn.quiet{background:transparent;border:1px dashed var(--line);color:var(--muted);font-weight:600;font-size:14px;padding:12px}
+.btn.quiet:active{color:var(--fg);border-style:solid}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.btn.small{padding:10px 12px;font-size:14px}
+.row{display:flex;gap:8px}
+.row>.btn{margin-bottom:10px}
+
+/* --- progress --- */
+.bar{height:7px;border-radius:4px;background:var(--panel2);overflow:hidden;margin:8px 0 0}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .25s}
+
+/* --- session --- */
+.qhead{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);margin-bottom:10px}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;background:var(--panel2);font-size:12px;color:var(--fg);font-weight:600}
+.prompt{font-size:15px;margin:2px 0 14px;color:var(--muted)}
+.prompt b{color:var(--fg)}
+
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.choices.one{grid-template-columns:1fr}
+.choice{padding:14px 10px;border-radius:var(--r-sm);background:var(--panel2);border:1px solid transparent;
+  font-size:15px;font-weight:600;text-align:center}
+.choice:active{background:var(--panel3)}
+.choice.correct{background:color-mix(in srgb,var(--good) 22%,var(--panel2));border-color:var(--good)}
+.choice.wrong{background:color-mix(in srgb,var(--bad) 20%,var(--panel2));border-color:var(--bad)}
+.choice.dim{opacity:.5}
+
+/* --- degree palette / strip (dictation & notation) --- */
+.strip{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;min-height:46px;margin-bottom:12px}
+.slot{width:46px;height:46px;border-radius:11px;background:var(--panel2);border:1px dashed var(--line);
+  display:grid;place-items:center;font-weight:700;font-size:15px}
+.slot.filled{border-style:solid;border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--panel2))}
+.slot.cur{border-color:var(--accent);border-style:solid;animation:pulse 1.2s ease-in-out infinite}
+.slot.ok{border-color:var(--good);background:color-mix(in srgb,var(--good) 20%,var(--panel2))}
+.slot.ng{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,var(--panel2))}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+.palette{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:10px}
+.key{padding:14px 4px;border-radius:var(--r-sm);background:var(--panel2);font-weight:700;font-size:15px;text-align:center}
+.key:active{background:var(--panel3)}
+
+/* --- staff --- */
+.staff{display:block;max-width:100%;height:auto;color:var(--fg)}
+.staffbox{background:var(--panel2);border-radius:var(--r-sm);padding:10px 8px;overflow-x:auto;margin:0 0 12px}
+.staffbox.plain{background:transparent;padding:6px 0}
+.reveal{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.reveal .rt{font-size:14px;margin-bottom:8px}
+.verdict{font-weight:800;font-size:16px;margin-bottom:4px}
+.verdict.ok{color:var(--good)}
+.verdict.ng{color:var(--bad)}
+
+/* --- sing --- */
+.meter{height:12px;border-radius:6px;background:var(--panel2);position:relative;overflow:hidden;margin:10px 0}
+.meter i{position:absolute;top:0;bottom:0;width:3px;background:var(--accent);left:50%;transition:left .08s linear}
+.meter::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--line);transform:translateX(-.5px)}
+.hz{text-align:center;font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted)}
+
+/* --- result --- */
+.bd{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.bd:last-child{border-bottom:none}
+.bd b{font-variant-numeric:tabular-nums}
+.big{font-size:34px;font-weight:800;text-align:center;line-height:1.2}
+.big.ok{color:var(--good)}
+.big.ng{color:var(--warn)}
+
+/* --- settings --- */
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.opt:last-child{border-bottom:none}
+.opt .l{flex:1;min-width:0}
+.opt .l b{display:block;font-size:15px}
+.opt .l span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.sw{width:50px;height:30px;border-radius:999px;background:var(--panel3);position:relative;flex:none;transition:background .18s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .18s}
+.sw.on{background:var(--accent)}
+.sw.on::after{left:23px}
+.sw[disabled]{opacity:.4}
+.seg{display:flex;background:var(--panel2);border-radius:10px;padding:3px;flex:none}
+.seg button{padding:7px 12px;border-radius:8px;font-size:13px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--panel);color:var(--fg)}
+
+.note{background:color-mix(in srgb,var(--info) 12%,var(--panel));border:1px solid color-mix(in srgb,var(--info) 30%,var(--line));
+  border-radius:var(--r-sm);padding:11px 13px;font-size:13px;margin-bottom:12px}
+.note.warn{background:color-mix(in srgb,var(--warn) 12%,var(--panel));border-color:color-mix(in srgb,var(--warn) 30%,var(--line))}
+
+.toast{position:fixed;left:50%;bottom:calc(20px + var(--safe-b));transform:translateX(-50%) translateY(20px);
+  background:var(--panel3);color:var(--fg);padding:11px 18px;border-radius:999px;font-size:14px;font-weight:600;
+  opacity:0;pointer-events:none;transition:.22s;z-index:50;box-shadow:0 6px 24px rgba(0,0,0,.3);max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%)}
+
+.daygrid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:10px}
+.daygrid i{aspect-ratio:1;border-radius:4px;background:var(--panel2);font-style:normal;font-size:9px;
+  display:grid;place-items:center;color:var(--muted)}
+.daygrid i.done{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.daygrid i.cur{outline:2px solid var(--accent);outline-offset:-2px;color:var(--fg)}
+hr.sep{border:none;border-top:1px solid var(--line);margin:14px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div class="brand">耳トレ<span>100</span></div>
+    <button class="iconbtn" id="navSettings" aria-label="設定">⚙</button>
+  </div>
+
+  <!-- ============ HOME ============ -->
+  <section class="screen on" id="scHome">
+    <div class="card greet" id="greet">
+      <h2 id="greetTitle">今日のトレーニング</h2>
+      <p id="greetBody"></p>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b id="stDay">1</b><i>今日のDay</i></div>
+      <div class="stat"><b id="stStreak">0</b><i>連続日数</i></div>
+      <div class="stat"><b id="stRate">–</b><i>直近の正解率</i></div>
+    </div>
+
+    <button class="btn" id="btnStart">今日のトレーニングを始める</button>
+    <button class="btn quiet" id="btnFree">自由練習（記録に影響しません）</button>
+
+    <div class="card tight">
+      <div class="opt" style="padding:0;border:none">
+        <div class="l">
+          <b class="small" id="freeCountLine">自由練習</b>
+          <span id="freeCountSub">やった分だけ増えていきます</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>100日の進みぐあい</h2>
+      <div class="bar"><i id="progBar" style="width:0%"></i></div>
+      <div class="daygrid" id="dayGrid"></div>
+    </div>
+
+    <div class="card tight">
+      <div class="small muted" id="unlockLine"></div>
+    </div>
+  </section>
+
+  <!-- ============ SESSION ============ -->
+  <section class="screen" id="scSession">
+    <div class="qhead">
+      <span><span class="badge" id="qMode">–</span></span>
+      <span id="qCount">1 / 10</span>
+    </div>
+    <div class="bar" style="margin-bottom:14px"><i id="qBar" style="width:0%"></i></div>
+
+    <div class="card">
+      <div class="prompt" id="qPrompt"></div>
+      <div id="qStage"></div>
+      <div id="qAnswer"></div>
+      <div class="reveal" id="qReveal" style="display:none">
+        <div class="verdict" id="qVerdict"></div>
+        <div class="rt" id="qRevealText"></div>
+        <div id="qRevealStaff"></div>
+      </div>
+    </div>
+
+    <button class="btn" id="btnNext" style="display:none">次へ</button>
+    <button class="btn ghost small" id="btnQuit">やめる</button>
+  </section>
+
+  <!-- ============ RESULT ============ -->
+  <section class="screen" id="scResult">
+    <div class="card">
+      <div class="big" id="rsBig">0%</div>
+      <div class="small muted" style="text-align:center" id="rsSub"></div>
+    </div>
+
+    <div class="card">
+      <h2>モード別</h2>
+      <div id="rsBreak"></div>
+    </div>
+
+    <div id="rsPushPrompt" style="display:none"></div>
+
+    <div class="card tight">
+      <div class="small" style="margin-bottom:9px" id="rsSuggestText"></div>
+      <button class="btn quiet" id="btnSuggest" style="margin:0">時間があれば、自由練習でもう1セット</button>
+    </div>
+
+    <button class="btn" id="btnHome">ホームにもどる</button>
+  </section>
+
+  <!-- ============ FREE SETUP ============ -->
+  <section class="screen" id="scFree">
+    <div class="card">
+      <h2>自由練習</h2>
+      <p class="small muted" style="margin:6px 0 0">
+        カリキュラムの記録（Day進行・連続日数・正解率）には影響しません。気楽にどうぞ。
+      </p>
+    </div>
+    <div id="freeModes"></div>
+    <button class="btn ghost" id="btnFreeBack">もどる</button>
+  </section>
+
+  <!-- ============ SETTINGS ============ -->
+  <section class="screen" id="scSettings">
+    <div class="card">
+      <h2>設定</h2>
+      <div class="opt">
+        <div class="l"><b>リマインド通知</b><span id="pushSub">毎日きまった時間に、そっとお知らせします</span></div>
+        <button class="sw" id="swPush" role="switch" aria-checked="false"></button>
+      </div>
+      <div class="opt">
+        <div class="l"><b>アイコンに連続日数を表示</b><span id="badgeSub">ホーム画面に追加している場合のみ</span></div>
+        <button class="sw" id="swBadge" role="switch" aria-checked="false"></button>
+      </div>
+      <div class="opt">
+        <div class="l"><b>音の高さ</b><span>視唱・聴音で使う音域です</span></div>
+        <div class="seg" id="segRange">
+          <button data-v="-12">低め</button><button data-v="0">標準</button><button data-v="12">高め</button>
+        </div>
+      </div>
+      <div class="opt">
+        <div class="l"><b>テンポ</b><span>問題の再生スピード</span></div>
+        <div class="seg" id="segTempo">
+          <button data-v="0.75">ゆっくり</button><button data-v="1">標準</button><button data-v="1.3">はやめ</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>モードの説明</h2>
+      <div class="small muted" style="margin-top:8px">
+        <p style="margin:0 0 8px"><b style="color:var(--fg)">音程 / 和音 / コード進行 / 聴音</b> … 耳で聴いて答えます。</p>
+        <p style="margin:0 0 8px"><b style="color:var(--fg)">読譜ドリル</b> … <u>音は鳴りません</u>。五線譜を見て、階名（ドレミ）を答えます。声は出さなくて大丈夫です。</p>
+        <p style="margin:0"><b style="color:var(--fg)">視唱</b> … 五線譜を見て、<u>実際に声に出して歌います</u>。マイクで音程を判定します。</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>データ</h2>
+      <p class="small muted" style="margin:6px 0 10px">
+        記録はこの端末のブラウザ内（localStorage）だけに保存されます。サーバーには送られません。
+      </p>
+      <button class="btn ghost small" id="btnExport" style="margin-bottom:8px">記録を書き出す（JSON）</button>
+      <button class="btn ghost small" id="btnReset" style="margin:0;color:var(--bad)">記録をすべて消す</button>
+    </div>
+
+    <button class="btn ghost" id="btnSetBack">もどる</button>
+  </section>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* =========================================================================
+   耳トレ100 — 相対音感 & 読譜トレーニング
+   バニラJS / 単一ファイル / localStorage のみ
+   ========================================================================= */
+
+/* --- プッシュ通知の設定 -------------------------------------------------
+   OneSignal の App ID を入れると、設定画面のリマインド通知が有効になります。
+   空のままでも、アプリの他の機能はすべて通常どおり動きます。
+   セットアップ手順は README.md を参照してください。                        */
+const PUSH_CONFIG = {
+  oneSignalAppId: ""                        // 例: "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+};
+// GitHub Pages のプロジェクトサイト（/MimiTraining/ 配下）でもローカル（/）でも
+// 動くように、SW のパスとスコープは実行時のパスから組み立てる
+const BASE_PATH = location.pathname.replace(/[^/]*$/, "");   // 例 "/MimiTraining/"
+PUSH_CONFIG.serviceWorkerPath  = (BASE_PATH + "push/OneSignalSDKWorker.js").replace(/^\//, "");
+PUSH_CONFIG.serviceWorkerScope = BASE_PATH + "push/";
+
+const STORE_KEY = "eartrain:stats";
+const TOTAL_DAYS = 100;
+const PASS_RATE = 0.7;
+
+/* ========================= 音楽データ ========================= */
+
+// 階名（移動ド）。キーは主音からの半音数。
+const DEGREE_LABELS = {0:"ド",2:"レ",4:"ミ",5:"ファ",7:"ソ",9:"ラ",11:"シ",12:"ド↑"};
+
+// 使う音の範囲を段階的に広げる（読譜ドリル・聴音・視唱で共用）
+const DEGREE_STAGES = [
+  [0,2,4,5,7],              // ドレミファソ
+  [0,2,4,5,7,9,11],         // ＋ラシ
+  [0,2,4,5,7,9,11,12]       // ＋オクターブ上のド
+];
+
+const INTERVALS = [
+  {semi:1 , name:"短2度"},   {semi:2 , name:"長2度"},
+  {semi:3 , name:"短3度"},   {semi:4 , name:"長3度"},
+  {semi:5 , name:"完全4度"}, {semi:6 , name:"増4度"},
+  {semi:7 , name:"完全5度"}, {semi:8 , name:"短6度"},
+  {semi:9 , name:"長6度"},   {semi:10, name:"短7度"},
+  {semi:11, name:"長7度"},   {semi:12, name:"完全8度"}
+];
+// 段階ごとに出題する音程（半音数）
+const INTERVAL_STAGES = [
+  [7,5,4,3,12],
+  [7,5,4,3,12,2,9,8],
+  [1,2,3,4,5,6,7,8,9,10,11,12]
+];
+
+const CHORDS = [
+  {id:"maj" , name:"メジャー"    , semis:[0,4,7]},
+  {id:"min" , name:"マイナー"    , semis:[0,3,7]},
+  {id:"dim" , name:"ディミニッシュ", semis:[0,3,6]},
+  {id:"aug" , name:"オーギュメント", semis:[0,4,8]},
+  {id:"dom7", name:"セブンス"    , semis:[0,4,7,10]},
+  {id:"maj7", name:"メジャー7th" , semis:[0,4,7,11]},
+  {id:"min7", name:"マイナー7th" , semis:[0,3,7,10]}
+];
+const CHORD_STAGES = [
+  ["maj","min"],
+  ["maj","min","dim","aug"],
+  ["maj","min","dim","aug","dom7","maj7","min7"]
+];
+
+// ダイアトニック和音（メジャーキー）
+const DIATONIC = {
+  "I"  :{root:0 , q:"maj"}, "ii" :{root:2 , q:"min"}, "iii":{root:4 , q:"min"},
+  "IV" :{root:5 , q:"maj"}, "V"  :{root:7 , q:"maj"}, "vi" :{root:9 , q:"min"}
+};
+const PROGRESSIONS = [
+  ["I","IV","V","I"], ["I","V","vi","IV"], ["I","vi","IV","V"],
+  ["I","IV","I","V"], ["vi","IV","I","V"], ["I","vi","ii","V"]
+];
+const PROGRESSION_STAGES = [3,6]; // 使う進行の個数
+
+/* ========================= ユーティリティ ========================= */
+const $  = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const rnd  = n => Math.floor(Math.random()*n);
+const pick = a => a[rnd(a.length)];
+const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+function todayStr(d){
+  d = d || new Date();
+  const p = n => String(n).padStart(2,"0");
+  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());
+}
+function parseDay(s){ const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); }
+function daysBetween(a,b){ // b - a（日数）
+  return Math.round((parseDay(b)-parseDay(a))/86400000);
+}
+function toast(msg,ms){
+  const t=$("#toast"); t.textContent=msg; t.classList.add("on");
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("on"), ms||2000);
+}
+
+/* ========================= 保存データ ========================= */
+function defaultStats(){
+  return {
+    v:1,
+    day:1,                 // 次に取り組むDay
+    cleared:{},            // { "1": {rate, date} }
+    lastClearedDate:null,  // 最後にクリアした日 "YYYY-MM-DD"
+    lastActiveDate:null,   // 最後に開いた日
+    streak:0,
+    bestStreak:0,
+    lastRate:null,
+    freeSessions:[],       // 自由練習の実施タイムスタンプ
+    settings:{ transpose:0, tempo:1, badge:true, push:false }
+  };
+}
+let stats = load();
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(!raw) return defaultStats();
+    const s = Object.assign(defaultStats(), JSON.parse(raw));
+    s.settings = Object.assign(defaultStats().settings, s.settings||{});
+    return s;
+  }catch(e){ return defaultStats(); }
+}
+function save(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(stats)); }catch(e){}
+}
+
+// 連続日数は「今日 or 昨日クリア」でのみ生きている
+function liveStreak(){
+  if(!stats.lastClearedDate) return 0;
+  const g = daysBetween(stats.lastClearedDate, todayStr());
+  return (g===0||g===1) ? stats.streak : 0;
+}
+function clearedToday(){
+  return stats.lastClearedDate === todayStr();
+}
+
+/* ========================= カリキュラム ========================= */
+function melodyLen(day){ return day<50 ? 3 : day<80 ? 4 : 5; }
+function degreeStageForDay(day){ return day<50 ? 0 : day<80 ? 1 : 2; }
+function notationStage(day){ return day<20 ? 0 : day<45 ? 1 : 2; }
+function notationLen(day){ return day<20 ? 1 : day<45 ? 2 : 3; }
+
+const MODE_META = {
+  interval   :{label:"音程"      , desc:"2つの音の距離を当てます"},
+  chord      :{label:"和音"      , desc:"同時に鳴る和音の種類を当てます"},
+  progression:{label:"コード進行", desc:"和音の並びを当てます"},
+  dictation  :{label:"聴音"      , desc:"聴いたメロディを階名で書き取ります"},
+  notation   :{label:"読譜ドリル", desc:"音は鳴りません。楽譜を見て階名を答えます"},
+  sing       :{label:"視唱"      , desc:"楽譜を見て、声に出して歌います（マイク使用）"}
+};
+
+// その日に出題されるモードと難易度
+function unlockedForDay(day){
+  const list = [];
+  list.push({type:"interval", params:{
+    stage: day<18 ? 0 : day<70 ? 1 : 2,
+    harmonic: day>=25
+  }});
+  if(day>=8)  list.push({type:"notation", params:{
+    stage: notationStage(day), len: notationLen(day)
+  }});
+  if(day>=10) list.push({type:"chord", params:{
+    stage: day<60 ? 0 : day<80 ? 1 : 2
+  }});
+  if(day>=22) list.push({type:"dictation", params:{
+    stage: degreeStageForDay(day), len: melodyLen(day), anchorFirst: day<50
+  }});
+  if(day>=32) list.push({type:"sing", params:{
+    stage: degreeStageForDay(day), len: day<50 ? 1 : 2
+  }});
+  if(day>=40) list.push({type:"progression", params:{
+    stage: day<65 ? 0 : 1
+  }});
+  return list;
+}
+
+// 新しく解放されるものの案内
+function unlockNoteFor(day){
+  const map = {8:"読譜ドリル",10:"和音",22:"聴音",32:"視唱（マイクを使います）",40:"コード進行"};
+  if(map[day]) return "Day"+day+" から「"+map[day]+"」が加わります。";
+  const next = Object.keys(map).map(Number).filter(d=>d>day).sort((a,b)=>a-b)[0];
+  if(next) return "Day"+next+" から「"+map[next]+"」が加わります。";
+  return "解放されたすべてのモードを混ぜて出題しています。";
+}
+
+function transposeForDay(day){
+  // Day50 までは C（ド=C4）に固定して、読譜と結びつけやすくする
+  if(day<50) return {tonic:60, flats:false};
+  const keys = [
+    {tonic:60,flats:false},{tonic:62,flats:false},{tonic:67,flats:false},
+    {tonic:65,flats:true },{tonic:63,flats:true },{tonic:69,flats:false}
+  ];
+  return pick(keys);
+}
+
+/* ========================= 音の再生 ========================= */
+let actx = null;
+function audio(){
+  if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)();
+  if(actx.state==="suspended") actx.resume();
+  return actx;
+}
+function midiToFreq(m){ return 440*Math.pow(2,(m-69)/12); }
+
+function playTone(midi, at, dur, vol){
+  const ac = audio(), t0 = ac.currentTime + at;
+  vol = vol==null ? .22 : vol;
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(vol, t0+0.02);
+  g.gain.setTargetAtTime(0.0001, t0+dur*0.75, dur*0.18);
+  const lp = ac.createBiquadFilter();
+  lp.type="lowpass"; lp.frequency.value = 2400;
+  const f = midiToFreq(midi);
+  [["triangle",1,1],["sine",2,.28]].forEach(([type,mul,amt])=>{
+    const o = ac.createOscillator();
+    o.type=type; o.frequency.value=f*mul;
+    const og = ac.createGain(); og.gain.value=amt;
+    o.connect(og); og.connect(g);
+    o.start(t0); o.stop(t0+dur+0.4);
+  });
+  g.connect(lp); lp.connect(ac.destination);
+}
+function playGroups(groups, opts){
+  opts = opts||{};
+  const tempo = stats.settings.tempo || 1;
+  const step  = (opts.step || 0.62) / tempo;
+  const dur   = (opts.dur  || 0.55) / tempo;
+  let t = opts.delay || 0.05;
+  groups.forEach(g=>{
+    g.forEach(m=>playTone(m, t, dur, g.length>2 ? .16 : .2));
+    t += step;
+  });
+  return t;
+}
+// 調性の提示（主和音を短く）
+function playTonic(tonic){
+  playTone(tonic, 0.02, .5, .13);
+  playTone(tonic+4, 0.02, .5, .11);
+  playTone(tonic+7, 0.02, .5, .11);
+  playTone(tonic+12, 0.02, .5, .08);
+  return 0.62;
+}
+
+/* ========================= 五線譜の描画 ========================= */
+/* buildStaffSVG(groups, opts)
+     groups : MIDIノート番号の配列。要素は数値（単音）でも配列（和音）でもよい。
+              例) [60, 67]          → ドとソを順番に
+                  [[60,64,67]]      → 和音ひとつ
+                  [[60,64,67],[65,69,72]] → 和音2つ
+     opts   : { flats, labels:[..], width, highlight:index, showClef }
+   視唱・読譜ドリル・各モードの答え合わせで共用する。                        */
+
+const SHARP_LETTER = [0,0,1,1,2,3,3,4,4,5,5,6];
+const SHARP_ACC    = [0,1,0,1,0,0,1,0,1,0,1,0];
+const FLAT_LETTER  = [0,1,1,2,2,3,4,4,5,5,6,6];
+const FLAT_ACC     = [0,-1,0,-1,0,0,-1,0,-1,0,-1,0];
+
+// MIDI → { step:五線上の位置（E4=0、1で半スペース）, acc:-1|0|1 }
+function midiToStaff(m, flats){
+  const pc = ((m%12)+12)%12, oct = Math.floor(m/12)-1;
+  const letter = flats ? FLAT_LETTER[pc] : SHARP_LETTER[pc];
+  const acc    = flats ? FLAT_ACC[pc]    : SHARP_ACC[pc];
+  const absStep = oct*7 + letter;
+  return { step: absStep - 30, acc: acc };   // E4(midi64) → 4*7+2=30
+}
+
+// G音記号（線でなぞった簡潔なデザイン）
+const CLEF_PATH = "M24.9 42.8L24.9 42.4L24.9 42L24.8 41.6L24.6 41.2L24.3 40.8L24 40.5L23.6 40.2L23.1 39.9L22.6 39.7L22 39.6L21.4 39.5L20.8 39.6L20.2 39.7L19.5 39.9L18.9 40.2L18.3 40.6L17.7 41.1L17.2 41.7L16.8 42.4L16.5 43.1L16.2 43.9L16 44.8L16 45.7L16.1 46.6L16.2 47.5L16.6 48.4L17 49.3L17.6 50.1L18.2 50.9L19 51.6L19.9 52.2L20.9 52.7L21.9 53.1L23.1 53.4L24.2 53.5L25.4 53.5L26.6 53.3L27.8 52.9L29 52.4L30.1 51.8L31.1 51L32.1 50L32.9 49L33.6 47.8L34.2 46.5L34.6 45.1L34.9 43.7L34.9 42.2L34.8 40.8L34.5 39.3L34 37.8L33.3 36.4L32.4 35.1L31.4 33.8L30.2 32.7L28.9 31.8L27.4 31L25.8 30.4L24.1 29.9L22.4 29.7L20.6 29.7L18.9 29.9L17.1 30.4L15.4 31L13.8 31.9L12.2 33L10.8 34.3L9.6 35.7L8.5 37.4L7.6 39.1L7 41L6.5 43C1.5 27.0 17.0 20.0 22.0 8.0C22.0 -2.2 34.0 -2.2 34.0 8.0C34.0 22.4 27 30.0 27 50.0L27 71.6C27 82.1 16.2 83.2 16.2 75.7";
+
+function buildStaffSVG(groups, opts){
+  opts = opts || {};
+  const flats = !!opts.flats;
+  const showClef = opts.showClef !== false;
+  // 正規化: 数値 → [数値]
+  const gs = (groups||[]).map(g => Array.isArray(g) ? g.slice() : [g]);
+
+  const LG = 10;                    // 線の間隔
+  const yTop = 14, yBot = yTop + LG*4;   // F5 / E4
+  const yOf = step => yBot - step*(LG/2);
+
+  const clefW = showClef ? 42 : 8;
+  const gap   = opts.gap || 34;
+  const padR  = 16;
+  const width = clefW + Math.max(1, gs.length)*gap + padR;
+
+  // 上下にはみ出す量から高さを決める
+  let minStep = 0, maxStep = 8;
+  gs.forEach(g => g.forEach(m => {
+    const s = midiToStaff(m, flats).step;
+    minStep = Math.min(minStep, s); maxStep = Math.max(maxStep, s);
+  }));
+  const overTop = Math.max(0, (maxStep-8)*(LG/2)) + 26;
+  let   overBot = Math.max(0, (0-minStep)*(LG/2)) + (opts.labels ? 30 : 22);
+  if(showClef) overBot = Math.max(overBot, 34);      // ト音記号の下端まで入るように
+  const vbY = yTop - overTop;
+  const vbH = (yBot - yTop) + overTop + overBot;
+  // 階名ラベルは全音符で同じベースラインに揃える
+  const labelY = yBot + Math.max(18, (0-minStep)*(LG/2) + 16);
+
+  const scale = opts.scale || 2.2;
+  let s = '<svg class="staff" viewBox="0 '+vbY.toFixed(1)+' '+width+' '+vbH.toFixed(1)+
+          '" width="'+Math.round(Math.min(width*scale, 560))+'" preserveAspectRatio="xMinYMid meet" role="img" aria-label="五線譜">';
+
+  // 五線
+  for(let i=0;i<5;i++){
+    const y = yTop + i*LG;
+    s += '<line x1="4" y1="'+y+'" x2="'+(width-6)+'" y2="'+y+'" stroke="currentColor" stroke-width="1" opacity=".55"/>';
+  }
+  // ト音記号
+  if(showClef){
+    // CLEF_PATH は yTop=14 / 線間10 の座標系でそのまま描けるように作ってある
+    s += '<path d="'+CLEF_PATH+'" fill="none" stroke="currentColor" stroke-width="3" '+
+         'stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>';
+  }
+
+  gs.forEach((g,i)=>{
+    const x = clefW + i*gap + gap*0.4;
+    const infos = g.map(m=>midiToStaff(m, flats)).sort((a,b)=>a.step-b.step);
+
+    // 加線
+    const lo = infos[0].step, hi = infos[infos.length-1].step;
+    for(let st=-2; st>=lo-((lo%2)?1:0); st-=2)
+      s += '<line x1="'+(x-11)+'" y1="'+yOf(st)+'" x2="'+(x+11)+'" y2="'+yOf(st)+'" stroke="currentColor" stroke-width="1" opacity=".55"/>';
+    for(let st=10; st<=hi+((hi%2)?1:0); st+=2)
+      s += '<line x1="'+(x-11)+'" y1="'+yOf(st)+'" x2="'+(x+11)+'" y2="'+yOf(st)+'" stroke="currentColor" stroke-width="1" opacity=".55"/>';
+
+    // 符頭・臨時記号
+    const hl = (opts.highlight===i);
+    const col = hl ? 'var(--accent)' : 'currentColor';
+    infos.forEach(info=>{
+      const y = yOf(info.step);
+      s += '<ellipse cx="'+x+'" cy="'+y.toFixed(1)+'" rx="6.2" ry="4.6" fill="'+col+'" transform="rotate(-18 '+x+' '+y.toFixed(1)+')"/>';
+      if(info.acc===1)
+        s += '<text x="'+(x-13)+'" y="'+(y+4.5).toFixed(1)+'" font-size="14" text-anchor="middle" fill="'+col+'">♯</text>';
+      else if(info.acc===-1)
+        s += '<text x="'+(x-13)+'" y="'+(y+4.5).toFixed(1)+'" font-size="14" text-anchor="middle" fill="'+col+'">♭</text>';
+    });
+
+    // 符幹。長さは標準の約3.3スペース。和音のときは反対側の音から1スペース以上出す
+    const up = ((lo+hi)/2) < 4;
+    if(up){
+      const y1 = yOf(lo)-1, y2 = Math.min(yOf(lo)-33, yOf(hi)-11);
+      s += '<line x1="'+(x+5.9)+'" y1="'+y1.toFixed(1)+'" x2="'+(x+5.9)+'" y2="'+y2.toFixed(1)+'" stroke="'+col+'" stroke-width="1.6"/>';
+    }else{
+      const y1 = yOf(hi)+1, y2 = Math.max(yOf(hi)+33, yOf(lo)+11);
+      s += '<line x1="'+(x-5.9)+'" y1="'+y1.toFixed(1)+'" x2="'+(x-5.9)+'" y2="'+y2.toFixed(1)+'" stroke="'+col+'" stroke-width="1.6"/>';
+    }
+
+    // 階名ラベル
+    if(opts.labels && opts.labels[i]!=null){
+      s += '<text x="'+x+'" y="'+labelY.toFixed(1)+'" font-size="11" text-anchor="middle" '+
+           'writing-mode="horizontal-tb" fill="'+(hl?'var(--accent)':'currentColor')+
+           '" opacity=".85">'+opts.labels[i]+'</text>';
+    }
+  });
+
+  return s+'</svg>';
+}
+
+function staffBox(groups, opts, plain){
+  return '<div class="staffbox'+(plain?' plain':'')+'">'+buildStaffSVG(groups,opts)+'</div>';
+}
+
+/* ========================= 問題の生成 ========================= */
+function degreeLabel(semi){
+  if(DEGREE_LABELS[semi]!=null) return DEGREE_LABELS[semi];
+  const base = Math.floor(semi/12)*12, r = semi-base;
+  return (DEGREE_LABELS[r]||("+"+semi)) + (base>0?"↑":"");
+}
+
+function makeQuestion(type, params, day){
+  const key = transposeForDay(day);
+  const tonic = key.tonic + (stats.settings.transpose||0);
+  const q = { type, params, flats:key.flats, tonic, answered:false, correct:false };
+
+  if(type==="interval"){
+    const semis = INTERVAL_STAGES[params.stage];
+    const semi  = pick(semis);
+    const root  = tonic + pick([0,2,4,5,7]);
+    q.notes = params.harmonic ? [[root, root+semi]] : [[root],[root+semi]];
+    q.answer = String(semi);
+    q.choices = shuffle(semis).map(s=>({v:String(s), label:INTERVALS.find(i=>i.semi===s).name}));
+    q.prompt = params.harmonic ? "同時に鳴った2音の<b>音程</b>は？" : "続けて鳴った2音の<b>音程</b>は？";
+    q.replay = ()=>playGroups(q.notes,{step:params.harmonic?0:.7, dur:params.harmonic?1.0:.6});
+
+  }else if(type==="chord"){
+    const ids  = CHORD_STAGES[params.stage];
+    const id   = pick(ids);
+    const ch   = CHORDS.find(c=>c.id===id);
+    const root = tonic + pick([0,5,7]);
+    q.notes  = [ch.semis.map(s=>root+s)];
+    q.answer = id;
+    q.choices = shuffle(ids).map(i=>({v:i, label:CHORDS.find(c=>c.id===i).name}));
+    q.prompt = "鳴った<b>和音</b>の種類は？";
+    q.chord = ch;
+    q.replay = ()=>playGroups(q.notes,{dur:1.4});
+
+  }else if(type==="progression"){
+    const pool = PROGRESSIONS.slice(0, PROGRESSION_STAGES[params.stage]);
+    const prog = pick(pool);
+    q.notes = prog.map(r=>{
+      const d = DIATONIC[r], ch = CHORDS.find(c=>c.id===d.q);
+      return ch.semis.map(s=>tonic+d.root+s);
+    });
+    q.answer = prog.join("-");
+    q.choices = shuffle(pool).map(p=>({v:p.join("-"), label:p.join(" – ")}));
+    q.prompt = "鳴った<b>コード進行</b>は？";
+    q.prog = prog;
+    q.replay = ()=>playGroups(q.notes,{step:.95, dur:.9});
+
+  }else if(type==="dictation"){
+    const scale = DEGREE_STAGES[params.stage];
+    const seq = [];
+    for(let i=0;i<params.len;i++){
+      if(i===0 && params.anchorFirst) seq.push(0);
+      else seq.push(pick(scale));
+    }
+    q.seq = seq;
+    q.notes = seq.map(s=>[tonic+s]);
+    q.answer = seq.join(",");
+    q.scale = scale;
+    q.prompt = "聴こえた<b>メロディ</b>を階名で入力してください";
+    q.replay = ()=>{ const t=playTonic(tonic); playGroups(q.notes,{delay:t+0.15, step:.58, dur:.5}); };
+
+  }else if(type==="notation"){
+    const scale = DEGREE_STAGES[params.stage];
+    const seq = [];
+    for(let i=0;i<params.len;i++) seq.push(pick(scale));
+    q.seq = seq;
+    q.notes = seq.map(s=>[60+s]);      // 読譜は常にハ長調（ド=C4）で表示
+    q.flats = false;
+    q.answer = seq.join(",");
+    q.scale = scale;
+    q.prompt = "楽譜の音を<b>階名</b>で答えてください（音は鳴りません）";
+    q.silent = true;
+
+  }else if(type==="sing"){
+    const scale = DEGREE_STAGES[params.stage];
+    const seq = [];
+    for(let i=0;i<params.len;i++) seq.push(i===0 ? 0 : pick(scale));
+    q.seq = seq;
+    q.notes = seq.map(s=>[tonic+s]);
+    q.answer = seq.join(",");
+    q.prompt = "楽譜を見て、<b>声に出して歌って</b>ください";
+    q.replay = ()=>playTonic(tonic);
+  }
+  return q;
+}
+
+/* 実際に鳴った音のテキスト（答え合わせで使用） */
+function buildNoteRevealText(q){
+  const t = q.tonic;
+  const deg = m => degreeLabel(m - t);
+  if(q.type==="interval"){
+    const flat = q.notes.flat();
+    const semi = Number(q.answer);
+    return "実際の音： "+deg(flat[0])+" → "+deg(flat[1])+
+           "（"+INTERVALS.find(i=>i.semi===semi).name+" / "+semi+"半音）";
+  }
+  if(q.type==="chord"){
+    return "実際の音： "+q.notes[0].map(deg).join(" + ")+"（"+q.chord.name+"）";
+  }
+  if(q.type==="progression"){
+    return "実際の進行： "+q.prog.join(" – ")+"　（"+q.notes.map(g=>g.map(deg).join("")).join(" / ")+"）";
+  }
+  if(q.type==="dictation"||q.type==="notation"||q.type==="sing"){
+    return "正解： "+q.seq.map(degreeLabel).join(" ");
+  }
+  return "";
+}
+
+/* ========================= セッション ========================= */
+let session = null;
+
+function buildQuestionList(day, forcedType){
+  const modes = unlockedForDay(day);
+  const list = [];
+  if(forcedType){
+    const m = modes.find(x=>x.type===forcedType) ||
+              {type:forcedType, params:defaultParamsFor(forcedType, day)};
+    const n = forcedType==="notation" ? 12 : forcedType==="sing" ? 6 : 10;
+    for(let i=0;i<n;i++) list.push(makeQuestion(m.type, m.params, day));
+    return list;
+  }
+  // 読譜ドリルは1問が速いので多めに混ぜる
+  const bag = [];
+  modes.forEach(m=>{
+    const w = m.type==="notation" ? 3 : m.type==="sing" ? 1 : 2;
+    for(let i=0;i<w;i++) bag.push(m);
+  });
+  const n = modes.some(m=>m.type==="notation") ? 14 : 10;
+  // 同じモードが3回以上続かないように
+  let last=null, run=0;
+  for(let i=0;i<n;i++){
+    let m, guard=0;
+    do{ m = pick(bag); guard++; }
+    while(guard<24 && m.type===last && run>=2);
+    if(m.type===last) run++; else { last=m.type; run=1; }
+    list.push(makeQuestion(m.type, m.params, day));
+  }
+  return list;
+}
+function defaultParamsFor(type, day){
+  const found = unlockedForDay(Math.max(day,100)).find(m=>m.type===type);
+  return found ? found.params : {};
+}
+
+function startSession(kind, forcedType){
+  const day = Math.min(stats.day, TOTAL_DAYS);
+  session = {
+    kind,                       // "curriculum" | "free"
+    day,
+    forcedType: forcedType||null,
+    list: buildQuestionList(day, forcedType),
+    i: 0, correct: 0,
+    perType: {}                 // { interval:{correct,total}, ... }
+  };
+  audio();                       // ユーザー操作の直後に AudioContext を起こす
+  show("scSession");
+  renderQuestion();
+}
+
+function renderQuestion(){
+  const q = session.list[session.i];
+  const meta = MODE_META[q.type];
+  $("#qMode").textContent = meta.label;
+  $("#qCount").textContent = (session.i+1)+" / "+session.list.length;
+  $("#qBar").style.width = (session.i/session.list.length*100)+"%";
+  $("#qPrompt").innerHTML = q.prompt;
+  $("#qReveal").style.display = "none";
+  $("#btnNext").style.display = "none";
+  $("#qStage").innerHTML = "";
+  $("#qAnswer").innerHTML = "";
+  stopMic();
+
+  if(q.type==="interval"||q.type==="chord"||q.type==="progression"){
+    renderListen(q);
+  }else if(q.type==="dictation"){
+    renderDictation(q);
+  }else if(q.type==="notation"){
+    renderNotation(q);
+  }else if(q.type==="sing"){
+    renderSing(q);
+  }
+}
+
+/* --- 選択式（音程・和音・進行） --- */
+function renderListen(q){
+  $("#qStage").innerHTML =
+    '<button class="btn sub" id="btnPlay" style="margin-bottom:12px">▶ もう一度聴く</button>';
+  $("#btnPlay").onclick = ()=>q.replay();
+  const wide = q.type==="progression";
+  const html = '<div class="choices'+(wide?" one":"")+'" id="choiceWrap">'+
+    q.choices.map(c=>'<button class="choice" data-v="'+c.v+'">'+c.label+'</button>').join("")+'</div>';
+  $("#qAnswer").innerHTML = html;
+  $$("#choiceWrap .choice").forEach(b=>{
+    b.onclick = ()=>{
+      if(q.answered) return;
+      const v = b.dataset.v;
+      $$("#choiceWrap .choice").forEach(x=>{
+        if(x.dataset.v===q.answer) x.classList.add("correct");
+        else if(x===b) x.classList.add("wrong");
+        else x.classList.add("dim");
+      });
+      completeQuestion(q, v===q.answer);
+    };
+  });
+  setTimeout(()=>q.replay(), 260);
+}
+
+/* --- 階名パレット＋ストリップ（聴音・読譜ドリル共通） --- */
+function degreeInputUI(q, opts){
+  const scale = q.scale;
+  const n = q.seq.length;
+  const entered = [];
+  const stripId = "strip", palId = "pal";
+
+  function drawStrip(marks){
+    const el = $("#"+stripId);
+    let h="";
+    for(let i=0;i<n;i++){
+      let cls="slot";
+      if(marks){ cls += " " + (marks[i] ? "ok":"ng"); }
+      else if(entered[i]!=null) cls+=" filled";
+      else if(i===entered.length) cls+=" cur";
+      h += '<div class="'+cls+'">'+(entered[i]!=null ? degreeLabel(entered[i]) : "")+'</div>';
+    }
+    el.innerHTML = h;
+  }
+
+  const palette = scale.map(s=>'<button class="key" data-v="'+s+'">'+degreeLabel(s)+'</button>').join("");
+  const cols = scale.length<=5 ? scale.length : 4;   // 5音までは1行に、それ以上は4列
+  $("#qAnswer").innerHTML =
+    '<div class="strip" id="'+stripId+'"></div>'+
+    '<div class="palette" id="'+palId+'" style="grid-template-columns:repeat('+cols+',1fr)">'+palette+'</div>'+
+    '<div class="row">'+
+      '<button class="btn ghost small" id="btnBack" style="flex:1">← 消す</button>'+
+      (opts.autoSubmit ? "" : '<button class="btn small" id="btnSubmit" style="flex:2" disabled>決定</button>')+
+    '</div>';
+  drawStrip();
+
+  function finish(){
+    const got = entered.join(",");
+    const ok = got===q.answer;
+    drawStrip(q.seq.map((s,i)=>entered[i]===s));
+    $$("#"+palId+" .key").forEach(k=>k.style.opacity=".4");
+    completeQuestion(q, ok);
+  }
+
+  $$("#"+palId+" .key").forEach(k=>{
+    k.onclick = ()=>{
+      if(q.answered || entered.length>=n) return;
+      entered.push(Number(k.dataset.v));
+      drawStrip();
+      if(!opts.autoSubmit) $("#btnSubmit").disabled = entered.length!==n;
+      if(opts.autoSubmit && entered.length===n) finish();
+    };
+  });
+  $("#btnBack").onclick = ()=>{
+    if(q.answered || !entered.length) return;
+    entered.pop(); drawStrip();
+    if(!opts.autoSubmit) $("#btnSubmit").disabled = entered.length!==n;
+  };
+  if(!opts.autoSubmit) $("#btnSubmit").onclick = ()=>{ if(!q.answered && entered.length===n) finish(); };
+}
+
+function renderDictation(q){
+  $("#qStage").innerHTML =
+    '<button class="btn sub" id="btnPlay" style="margin-bottom:12px">▶ もう一度聴く</button>';
+  $("#btnPlay").onclick = ()=>q.replay();
+  degreeInputUI(q, {autoSubmit:false});
+  setTimeout(()=>q.replay(), 300);
+}
+
+function renderNotation(q){
+  // 音は鳴らさない。楽譜だけ見せて即答してもらう
+  $("#qStage").innerHTML = staffBox(q.notes, {flats:false, scale:3.0});
+  degreeInputUI(q, {autoSubmit:true});
+}
+
+/* --- 視唱（マイク） --- */
+let micStream=null, micAn=null, micRaf=null, micBuf=null;
+function stopMic(){
+  if(micRaf) cancelAnimationFrame(micRaf), micRaf=null;
+  if(micStream){ micStream.getTracks().forEach(t=>t.stop()); micStream=null; }
+  micAn=null;
+}
+function renderSing(q){
+  let idx = 0;
+  const marks = [];
+  $("#qStage").innerHTML =
+    staffBox(q.notes, {flats:q.flats, labels:q.seq.map(degreeLabel), highlight:0, scale:3.0}) +
+    '<button class="btn sub" id="btnPlay" style="margin-bottom:10px">▶ 主和音を聴く</button>';
+  $("#btnPlay").onclick = ()=>q.replay();
+
+  $("#qAnswer").innerHTML =
+    '<div class="note">静かな場所で、表示された音を1つずつ伸ばして歌ってください。マイクの使用許可を求められます。</div>'+
+    '<button class="btn" id="btnMic">🎤 歌う</button>'+
+    '<div class="meter" id="meter" style="display:none"><i id="needle"></i></div>'+
+    '<div class="hz" id="hz" style="display:none">—</div>'+
+    '<button class="btn ghost small" id="btnSkipSing">聞き取れない／スキップ</button>';
+
+  $("#btnSkipSing").onclick = ()=>{
+    if(q.answered) return;
+    stopMic(); completeQuestion(q, false);
+  };
+
+  $("#btnMic").onclick = async ()=>{
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      toast("この環境ではマイクを使えません"); return;
+    }
+    try{
+      micStream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    }catch(e){
+      toast("マイクを使えませんでした（httpsと許可設定をご確認ください）");
+      return;
+    }
+    const ac = audio();
+    const src = ac.createMediaStreamSource(micStream);
+    micAn = ac.createAnalyser(); micAn.fftSize = 2048;
+    src.connect(micAn);
+    micBuf = new Float32Array(micAn.fftSize);
+    $("#btnMic").style.display="none";
+    $("#meter").style.display=""; $("#hz").style.display="";
+
+    let hold = 0, lastOk = 0;
+    const started = performance.now();
+    const loop = ()=>{
+      if(!micAn || q.answered) return;
+      micAn.getFloatTimeDomainData(micBuf);
+      const f = autoCorrelate(micBuf, ac.sampleRate);
+      const target = q.notes[idx][0];
+      if(f>0){
+        const m = 69 + 12*Math.log2(f/440);
+        const cents = (m - target)*100;
+        const wrapped = ((cents+600)%1200+1200)%1200-600;  // オクターブ違いは許容
+        $("#needle").style.left = clamp(50 + wrapped/12, 2, 98)+"%";
+        $("#hz").textContent = Math.round(f)+" Hz　(" + (wrapped>0?"+":"") + Math.round(wrapped) + " cent)";
+        if(Math.abs(wrapped) < 55){ hold += 16; lastOk = performance.now(); }
+        else if(performance.now()-lastOk > 300) hold = 0;
+      }else{
+        $("#hz").textContent = "—";
+        if(performance.now()-lastOk > 400) hold = 0;
+      }
+      if(hold > 420){
+        marks[idx] = true; idx++; hold = 0;
+        if(idx >= q.notes.length){
+          stopMic(); completeQuestion(q, true); return;
+        }
+        $("#qStage").querySelector(".staffbox").innerHTML =
+          buildStaffSVG(q.notes,{flats:q.flats, labels:q.seq.map(degreeLabel), highlight:idx, scale:3.0});
+      }
+      // 1音あたり12秒で打ち切り
+      if(performance.now()-started > 12000*(idx+1)){
+        marks[idx]=false; stopMic(); completeQuestion(q, false); return;
+      }
+      micRaf = requestAnimationFrame(loop);
+    };
+    q.replay();
+    setTimeout(()=>{ micRaf = requestAnimationFrame(loop); }, 700);
+  };
+}
+
+// 自己相関によるピッチ検出
+function autoCorrelate(buf, sampleRate){
+  const N = buf.length;
+  let rms = 0;
+  for(let i=0;i<N;i++) rms += buf[i]*buf[i];
+  rms = Math.sqrt(rms/N);
+  if(rms < 0.012) return -1;                       // 静か過ぎる
+
+  let r1=0, r2=N-1;
+  const thres = 0.2;
+  for(let i=0;i<N/2;i++) if(Math.abs(buf[i])<thres){ r1=i; break; }
+  for(let i=1;i<N/2;i++) if(Math.abs(buf[N-i])<thres){ r2=N-i; break; }
+  const b = buf.slice(r1,r2), n = b.length;
+  if(n<256) return -1;
+
+  const c = new Float32Array(n).fill(0);
+  for(let lag=0; lag<n; lag++){
+    let s=0;
+    for(let i=0;i<n-lag;i++) s += b[i]*b[i+lag];
+    c[lag]=s;
+  }
+  let d=0; while(d<n-1 && c[d]>c[d+1]) d++;
+  let maxV=-1, maxP=-1;
+  for(let i=d;i<n;i++) if(c[i]>maxV){ maxV=c[i]; maxP=i; }
+  if(maxP<=0) return -1;
+
+  // 放物線補間
+  const y1=c[maxP-1]||0, y2=c[maxP], y3=c[maxP+1]||0;
+  const a=(y1+y3-2*y2)/2, bb=(y3-y1)/2;
+  const shift = a ? -bb/(2*a) : 0;
+  const freq = sampleRate/(maxP+shift);
+  return (freq>60 && freq<1400) ? freq : -1;
+}
+
+/* --- 答え合わせ --- */
+function completeQuestion(q, ok){
+  if(q.answered) return;
+  q.answered = true; q.correct = ok;
+  if(ok) session.correct++;
+  const pt = session.perType[q.type] || (session.perType[q.type]={correct:0,total:0});
+  pt.total++; if(ok) pt.correct++;
+
+  $("#qVerdict").textContent = ok ? "正解" : "おしい";
+  $("#qVerdict").className = "verdict " + (ok?"ok":"ng");
+  $("#qRevealText").textContent = buildNoteRevealText(q);
+
+  // 3-1: どのモードでも、答え合わせのときに実音を五線譜でも見せる
+  const labels = q.seq ? q.seq.map(degreeLabel)
+                       : q.notes.map(g=>degreeLabel(g[0]-q.tonic));
+  $("#qRevealStaff").innerHTML = staffBox(q.notes, {flats:q.flats, labels:labels}, true);
+
+  $("#qReveal").style.display = "";
+  $("#btnNext").style.display = "";
+  $("#btnNext").textContent = (session.i+1 >= session.list.length) ? "結果を見る" : "次へ";
+  if(!ok && q.replay && !q.silent) setTimeout(()=>q.replay(), 350);
+}
+
+$("#btnNext").onclick = ()=>{
+  session.i++;
+  if(session.i >= session.list.length) finishSession();
+  else renderQuestion();
+};
+$("#btnQuit").onclick = ()=>{
+  if(!confirm("このセッションをやめますか？（記録は残りません）")) return;
+  stopMic(); session=null; show("scHome"); renderHome();
+};
+
+/* --- セッション終了 --- */
+function finishSession(){
+  stopMic();
+  const total = session.list.length;
+  const rate  = session.correct/total;
+  const pct   = Math.round(rate*100);
+  const pass  = rate >= PASS_RATE;
+  const isCur = session.kind==="curriculum";
+
+  if(isCur){
+    stats.lastRate = pct;
+    if(pass && !stats.cleared[session.day]){
+      stats.cleared[session.day] = {rate:pct, date:todayStr()};
+      // 連続日数
+      const t = todayStr();
+      if(stats.lastClearedDate){
+        const g = daysBetween(stats.lastClearedDate, t);
+        stats.streak = (g===1) ? stats.streak+1 : (g===0 ? stats.streak : 1);
+      }else stats.streak = 1;
+      stats.bestStreak = Math.max(stats.bestStreak, stats.streak);
+      stats.lastClearedDate = t;
+      stats.day = Math.min(session.day+1, TOTAL_DAYS);
+    }
+    save(); updateBadge();
+  }else{
+    stats.freeSessions.push(Date.now());
+    if(stats.freeSessions.length>500) stats.freeSessions = stats.freeSessions.slice(-500);
+    save();
+  }
+
+  // 表示
+  $("#rsBig").textContent = pct+"%";
+  $("#rsBig").className = "big " + (pass?"ok":"ng");
+  if(isCur){
+    $("#rsSub").textContent = pass
+      ? "Day"+session.day+" クリア！ おつかれさまでした。"
+      : "あと少し。"+Math.round(PASS_RATE*100)+"% でクリアです。同じDayにもう一度ちょうせんできます。";
+  }else{
+    $("#rsSub").textContent = "自由練習おつかれさまでした（記録には影響しません）";
+  }
+
+  $("#rsBreak").innerHTML = Object.entries(session.perType).map(([t,v])=>
+    '<div class="bd"><span>'+MODE_META[t].label+'</span><b>'+v.correct+' / '+v.total+'</b></div>'
+  ).join("");
+
+  // 2-4: 一番まちがえたモードで自由練習へ
+  const worst = worstType(session);
+  if(worst){
+    const w = session.perType[worst];
+    $("#rsSuggestText").innerHTML = (w.correct===w.total)
+      ? '得意なところが伸びています。もう少しやるなら <b>'+MODE_META[worst].label+'</b> はいかがですか。'
+      : '<b>'+MODE_META[worst].label+'</b> が少し苦手そうでした。';
+    $("#btnSuggest").textContent = "自由練習で「"+MODE_META[worst].label+"」をもう1セット";
+    $("#btnSuggest").onclick = ()=>startSession("free", worst);
+    $("#btnSuggest").parentElement.style.display = "";
+  }else{
+    $("#btnSuggest").parentElement.style.display = "none";
+  }
+
+  // 2-3: 価値を感じたあと（初クリア直後）に、はじめて通知をお願いする
+  maybeOfferPush(isCur && pass);
+
+  show("scResult");
+}
+
+function worstType(s){
+  let worst=null, wr=2;
+  for(const [t,v] of Object.entries(s.perType)){
+    if(!v.total) continue;
+    const r = v.correct/v.total;
+    if(r < wr){ wr=r; worst=t; }
+  }
+  return worst;
+}
+
+/* ========================= ホーム画面 ========================= */
+/* 2-1: 最終アクセス日との差で声かけを出し分ける（責めないトーン） */
+function homeMessage(){
+  const t = todayStr();
+  const last = stats.lastClearedDate;
+  const day = Math.min(stats.day, TOTAL_DAYS);
+
+  if(!last && Object.keys(stats.cleared).length===0){
+    return {tone:"new", title:"はじめまして",
+      body:"100日かけて、耳と楽譜を少しずつ結びつけていきます。まずは1問だけ聴いてみましょう。"};
+  }
+  if(last===t){
+    return {tone:"done", title:"今日はクリア済み！",
+      body:"おつかれさまでした。明日また会いましょう。もう少しやりたい日は、下の自由練習をどうぞ。"};
+  }
+  const gap = daysBetween(last, t);
+  if(gap===1){
+    return {tone:"normal", title:"今日のトレーニング（Day"+day+"）",
+      body:"きのうの続きです。5分ほどで終わります。"};
+  }
+  if(gap<=3){
+    return {tone:"welcome_back", title:"おかえりなさい",
+      body:"少し間があきましたね。今日はゆるく再開しましょう。1セットだけでも十分です。"};
+  }
+  return {tone:"restart", title:"また今日から始めましょう",
+    body:"しばらくぶりですね。耳は思っているより覚えています。Day"+day+" から、気軽にどうぞ。"};
+}
+
+function renderHome(){
+  const g = homeMessage();
+  $("#greet").className = "card greet tone-"+g.tone;
+  $("#greetTitle").textContent = g.title;
+  $("#greetBody").textContent = g.body;
+
+  const day = Math.min(stats.day, TOTAL_DAYS);
+  $("#stDay").textContent = day;
+  $("#stStreak").textContent = liveStreak();
+  $("#stRate").textContent = stats.lastRate==null ? "–" : stats.lastRate+"%";
+
+  const done = Object.keys(stats.cleared).length;
+  $("#progBar").style.width = (done/TOTAL_DAYS*100)+"%";
+
+  // Dayグリッド（10x10）
+  let gh="";
+  for(let d=1; d<=TOTAL_DAYS; d++){
+    const cls = stats.cleared[d] ? "done" : (d===day ? "cur" : "");
+    gh += '<i class="'+cls+'">'+(d%10===1||d===day||stats.cleared[d]?d:"")+'</i>';
+  }
+  $("#dayGrid").innerHTML = gh;
+
+  // ボタン
+  const btn = $("#btnStart");
+  if(clearedToday()){
+    btn.textContent = "Day"+day+" を先取りで進める";
+    btn.className = "btn sub";
+  }else{
+    btn.textContent = "今日のトレーニングを始める（Day"+day+"）";
+    btn.className = "btn";
+  }
+
+  // 2-4: 自由練習カウンター（0でも焦らせない見せ方）
+  const wk = freeCountThisWeek();
+  if(wk>0){
+    $("#freeCountLine").innerHTML = "自由練習 <b style='color:var(--accent)'>今週 "+wk+" 回</b>";
+    $("#freeCountSub").textContent = "やった分だけ増えていきます。いい調子です。";
+  }else{
+    $("#freeCountLine").textContent = "自由練習";
+    $("#freeCountSub").textContent = "気が向いたときだけでOK。やった回数がここに増えていきます。";
+  }
+
+  $("#unlockLine").textContent = unlockNoteFor(day);
+
+  // アクセス日の記録
+  stats.lastActiveDate = todayStr();
+  save();
+  updateBadge();
+}
+
+function freeCountThisWeek(){
+  const now = new Date();
+  const dow = (now.getDay()+6)%7;                 // 月曜起点
+  const mon = new Date(now.getFullYear(),now.getMonth(),now.getDate()-dow).getTime();
+  return stats.freeSessions.filter(t=>t>=mon).length;
+}
+
+/* ========================= 自由練習の選択 ========================= */
+function renderFreeModes(){
+  const day = Math.min(stats.day, TOTAL_DAYS);
+  const unlocked = unlockedForDay(day).map(m=>m.type);
+  const all = ["interval","notation","chord","dictation","sing","progression"];
+  $("#freeModes").innerHTML = all.map(t=>{
+    const on = unlocked.includes(t);
+    const m = MODE_META[t];
+    return '<div class="card tight" style="'+(on?"":"opacity:.45")+'">'+
+      '<div class="opt" style="padding:0;border:none">'+
+        '<div class="l"><b>'+m.label+'</b><span>'+m.desc+'</span></div>'+
+        (on ? '<button class="btn small" style="width:auto;margin:0;padding:9px 16px" data-t="'+t+'">やる</button>'
+            : '<span class="xsmall muted">Day'+unlockDay(t)+'〜</span>')+
+      '</div></div>';
+  }).join("");
+  $$("#freeModes button[data-t]").forEach(b=>{
+    b.onclick = ()=>startSession("free", b.dataset.t);
+  });
+}
+function unlockDay(t){
+  for(let d=1; d<=TOTAL_DAYS; d++) if(unlockedForDay(d).some(m=>m.type===t)) return d;
+  return 1;
+}
+
+/* ========================= 2-2 バッジ ========================= */
+function badgeSupported(){
+  return typeof navigator!=="undefined" && "setAppBadge" in navigator;
+}
+function updateBadge(){
+  if(!badgeSupported()) return;                    // 非対応環境では何もしない
+  try{
+    if(!stats.settings.badge){
+      if(navigator.clearAppBadge) navigator.clearAppBadge().catch(()=>{});
+      return;
+    }
+    const n = liveStreak();
+    if(n>0 && !clearedToday())      navigator.setAppBadge(n).catch(()=>{});
+    else if(n>0 && clearedToday())  navigator.setAppBadge(n).catch(()=>{});
+    else if(navigator.clearAppBadge) navigator.clearAppBadge().catch(()=>{});
+  }catch(e){ /* 非対応でもエラーにしない */ }
+}
+
+/* ========================= 2-3 プッシュ通知 ========================= */
+const push = {
+  ready:false, sdk:false,
+  configured(){ return !!PUSH_CONFIG.oneSignalAppId; },
+  supported(){
+    return "Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
+  },
+  async init(){
+    if(!this.configured() || !this.supported()) return;
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    await new Promise(res=>{
+      const s = document.createElement("script");
+      s.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
+      s.defer = true; s.onload = res; s.onerror = res;
+      document.head.appendChild(s);
+    });
+    return new Promise(res=>{
+      window.OneSignalDeferred.push(async (OneSignal)=>{
+        try{
+          await OneSignal.init({
+            appId: PUSH_CONFIG.oneSignalAppId,
+            serviceWorkerPath: PUSH_CONFIG.serviceWorkerPath,
+            serviceWorkerParam: { scope: PUSH_CONFIG.serviceWorkerScope },
+            autoResubscribe: true,
+            promptOptions: { slidedown: { enabled: false } }   // 自前のタイミングで出す
+          });
+          push.sdk = true; push.ready = true;
+          push.syncTag();
+        }catch(e){}
+        res();
+      });
+    });
+  },
+  enabled(){
+    try{ return this.sdk && window.OneSignal && OneSignal.User.PushSubscription.optedIn===true; }
+    catch(e){ return false; }
+  },
+  async optIn(){
+    if(!this.sdk) return false;
+    try{
+      await OneSignal.Notifications.requestPermission();
+      if(Notification.permission!=="granted") return false;
+      await OneSignal.User.PushSubscription.optIn();
+      this.syncTag();
+      return true;
+    }catch(e){ return false; }
+  },
+  async optOut(){
+    if(!this.sdk) return;
+    try{ await OneSignal.User.PushSubscription.optOut(); }catch(e){}
+  },
+  // 「今日まだクリアしていない人」だけに送れるよう、最終クリア時刻をタグで持たせる
+  syncTag(){
+    if(!this.sdk) return;
+    try{
+      const ts = stats.lastClearedDate
+        ? Math.floor(parseDay(stats.lastClearedDate).getTime()/1000)
+        : 0;
+      OneSignal.User.addTags({
+        last_cleared_ts: String(ts),
+        day: String(Math.min(stats.day, TOTAL_DAYS)),
+        streak: String(liveStreak())
+      });
+    }catch(e){}
+  }
+};
+
+// 初クリア直後にだけ、そっとお願いする
+function maybeOfferPush(justCleared){
+  const box = $("#rsPushPrompt");
+  box.style.display = "none";
+  if(!justCleared) return;
+  if(!push.configured() || !push.supported()) return;
+  if(stats.settings.push || stats.pushAsked) return;
+  if(Notification.permission!=="default") return;
+
+  box.style.display = "";
+  box.innerHTML =
+    '<div class="card">'+
+      '<h2>明日、そっとお知らせしましょうか？</h2>'+
+      '<p class="small muted" style="margin:6px 0 12px">'+
+        '毎日20時ごろに一度だけ、まだ終わっていない日にお知らせを送ります。あとから設定でいつでも変えられます。</p>'+
+      '<button class="btn small" id="btnPushYes" style="margin-bottom:8px">お知らせを受け取る</button>'+
+      '<button class="btn ghost small" id="btnPushNo" style="margin:0">今はいらない</button>'+
+    '</div>';
+  $("#btnPushYes").onclick = async ()=>{
+    stats.pushAsked = true; save();
+    const ok = await push.optIn();
+    stats.settings.push = ok; save();
+    box.style.display="none";
+    toast(ok ? "通知をオンにしました" : "通知はオフのままです");
+    syncSettingsUI();
+  };
+  $("#btnPushNo").onclick = ()=>{
+    stats.pushAsked = true; save(); box.style.display="none";
+  };
+}
+
+/* ========================= 設定画面 ========================= */
+function syncSettingsUI(){
+  // 通知
+  const sw = $("#swPush");
+  const on = stats.settings.push && push.enabled();
+  sw.classList.toggle("on", !!on);
+  sw.setAttribute("aria-checked", on?"true":"false");
+  if(!push.supported()){
+    sw.setAttribute("disabled","");
+    $("#pushSub").textContent = "この環境（ブラウザ）はWeb通知に対応していません。iOSではホーム画面に追加すると使える場合があります。";
+  }else if(!push.configured()){
+    sw.setAttribute("disabled","");
+    $("#pushSub").textContent = "未設定です。READMEの手順でOneSignalのApp IDを設定すると使えます。";
+  }else if(Notification.permission==="denied"){
+    sw.setAttribute("disabled","");
+    $("#pushSub").textContent = "ブラウザ側で通知がブロックされています。サイトの設定から許可してください。";
+  }else{
+    sw.removeAttribute("disabled");
+    $("#pushSub").textContent = "毎日20時ごろ、その日まだ終わっていないときだけお知らせします。";
+  }
+
+  // バッジ
+  const sb = $("#swBadge");
+  sb.classList.toggle("on", !!stats.settings.badge);
+  sb.setAttribute("aria-checked", stats.settings.badge?"true":"false");
+  if(!badgeSupported()){
+    sb.setAttribute("disabled","");
+    $("#badgeSub").textContent = "この環境では対応していません（iOS Safariは未対応です）。";
+  }else{
+    sb.removeAttribute("disabled");
+    $("#badgeSub").textContent = "ホーム画面に追加したアイコンに、連続日数を表示します。";
+  }
+
+  $$("#segRange button").forEach(b=>b.classList.toggle("on", Number(b.dataset.v)===stats.settings.transpose));
+  $$("#segTempo button").forEach(b=>b.classList.toggle("on", Number(b.dataset.v)===stats.settings.tempo));
+}
+
+$("#swPush").onclick = async ()=>{
+  if($("#swPush").hasAttribute("disabled")) return;
+  if(stats.settings.push){
+    await push.optOut();
+    stats.settings.push = false; save(); syncSettingsUI();
+    toast("通知をオフにしました");
+  }else{
+    const ok = await push.optIn();
+    stats.settings.push = ok; stats.pushAsked = true; save(); syncSettingsUI();
+    toast(ok ? "通知をオンにしました" : "許可が得られませんでした");
+  }
+};
+$("#swBadge").onclick = ()=>{
+  if($("#swBadge").hasAttribute("disabled")) return;
+  stats.settings.badge = !stats.settings.badge; save();
+  syncSettingsUI(); updateBadge();
+};
+$$("#segRange button").forEach(b=>b.onclick=()=>{
+  stats.settings.transpose = Number(b.dataset.v); save(); syncSettingsUI();
+  playTone(60+stats.settings.transpose, 0, .5);
+});
+$$("#segTempo button").forEach(b=>b.onclick=()=>{
+  stats.settings.tempo = Number(b.dataset.v); save(); syncSettingsUI();
+});
+$("#btnExport").onclick = ()=>{
+  const txt = JSON.stringify(stats, null, 2);
+  navigator.clipboard?.writeText(txt).then(
+    ()=>toast("クリップボードにコピーしました"),
+    ()=>{ prompt("この内容をコピーしてください", txt); }
+  );
+};
+$("#btnReset").onclick = ()=>{
+  if(!confirm("すべての記録を消します。よろしいですか？")) return;
+  if(!confirm("元にもどせません。本当に消しますか？")) return;
+  localStorage.removeItem(STORE_KEY);
+  stats = defaultStats(); save();
+  if(badgeSupported() && navigator.clearAppBadge) navigator.clearAppBadge().catch(()=>{});
+  show("scHome"); renderHome();
+  toast("記録を消しました");
+};
+
+/* ========================= 画面遷移 ========================= */
+function show(id){
+  $$(".screen").forEach(s=>s.classList.toggle("on", s.id===id));
+  window.scrollTo(0,0);
+}
+$("#btnStart").onclick = ()=>startSession("curriculum");
+$("#btnFree").onclick  = ()=>{ renderFreeModes(); show("scFree"); };
+$("#btnFreeBack").onclick = ()=>{ show("scHome"); renderHome(); };
+$("#btnHome").onclick  = ()=>{ show("scHome"); renderHome(); };
+$("#navSettings").onclick = ()=>{ syncSettingsUI(); show("scSettings"); };
+$("#btnSetBack").onclick = ()=>{ show("scHome"); renderHome(); };
+
+/* ========================= 起動 ========================= */
+async function boot(){
+  renderHome();
+  if("serviceWorker" in navigator && location.protocol!=="file:"){
+    try{ await navigator.serviceWorker.register("sw.js"); }catch(e){}
+  }
+  await push.init();
+  syncSettingsUI();
+  push.syncTag();
+}
+document.addEventListener("visibilitychange", ()=>{
+  if(!document.hidden && $("#scHome").classList.contains("on")) renderHome();
+});
+window.addEventListener("pagehide", stopMic);
+boot();
+
+// テスト用フック（開発時のみ利用）
+window.__eartrain = { get stats(){return stats;}, save, renderHome, buildStaffSVG,
+  unlockedForDay, makeQuestion, buildNoteRevealText, DEGREE_STAGES, homeMessage, startSession };
+</script>
+</body>
+</html>

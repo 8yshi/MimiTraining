@@ -1,0 +1,100 @@
+# 毎日きまった時刻に「今日まだ終わっていない人」だけへリマインド通知を送る。
+#
+# 仕組み:
+#   - 購読情報とタグは OneSignal 側が保持する（自前のDB・バックエンドは不要）
+#   - アプリはクリアするたびに last_cleared_ts タグ（unix秒）を更新する
+#   - このワークフローが「now - 20時間」をその場で計算して、
+#     last_cleared_ts がそれより古い購読者だけに送信する
+#     （OneSignal のセグメント条件には「今日」のような動的な日付を書けないため、
+#       しきい値の計算だけをここで肩代わりしている）
+#
+# セットアップ（README.md 参照）:
+#   リポジトリの Settings > Secrets and variables > Actions に
+#     ONESIGNAL_APP_ID        … OneSignal の App ID
+#     ONESIGNAL_REST_API_KEY  … OneSignal の REST API Key
+#   を登録すると有効になる。未登録のあいだは何もせずに正常終了する。
+name: daily-reminder
+
+on:
+  schedule:
+    # 11:00 UTC = 20:00 JST（日本はサマータイムがないので通年ずれない）
+    - cron: "0 11 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "送信せずに、対象条件だけを表示する"
+        type: boolean
+        default: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - name: リマインドを送信
+        env:
+          APP_ID: ${{ secrets.ONESIGNAL_APP_ID }}
+          API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
+          SITE_URL: https://8yshi.github.io/MimiTraining/
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${APP_ID:-}" ] || [ -z "${API_KEY:-}" ]; then
+            echo "OneSignal の Secrets が未設定のためスキップします。"
+            echo "README の「プッシュ通知のセットアップ」を参照してください。"
+            exit 0
+          fi
+
+          # 20時間以上クリアしていない購読者を対象にする
+          THRESHOLD=$(( $(date -u +%s) - 20*60*60 ))
+
+          # 文面は日替わりで少しだけ変える（同じ通知が続くと読み飛ばされるため）
+          MESSAGES=(
+            "今日の5分、まだですね。ドレミの調子はどうですか？"
+            "少しだけ耳を動かしませんか。1セットは5分ほどです。"
+            "今日の分がまだ残っています。気が向いたらどうぞ。"
+            "耳のウォームアップ、いかがですか。短めでも大丈夫です。"
+          )
+          IDX=$(( $(date -u +%j) % ${#MESSAGES[@]} ))
+          BODY_TEXT="${MESSAGES[$IDX]}"
+
+          echo "しきい値(last_cleared_ts <): $THRESHOLD"
+          echo "本文: $BODY_TEXT"
+
+          PAYLOAD=$(jq -n \
+            --arg app "$APP_ID" \
+            --arg ts "$THRESHOLD" \
+            --arg body "$BODY_TEXT" \
+            --arg url "$SITE_URL" \
+            '{
+              app_id: $app,
+              target_channel: "push",
+              filters: [
+                { field: "tag", key: "last_cleared_ts", relation: "<", value: $ts }
+              ],
+              headings: { ja: "耳トレ100", en: "耳トレ100" },
+              contents: { ja: $body,       en: $body },
+              url: $url
+            }')
+
+          if [ "${DRY_RUN:-false}" = "true" ]; then
+            echo "dry run のため送信しません。"
+            echo "$PAYLOAD" | jq .
+            exit 0
+          fi
+
+          HTTP=$(curl -sS -o /tmp/res.json -w '%{http_code}' \
+            -X POST https://api.onesignal.com/notifications \
+            -H "Authorization: Key ${API_KEY}" \
+            -H "Content-Type: application/json" \
+            -d "$PAYLOAD")
+
+          echo "HTTP $HTTP"
+          jq . /tmp/res.json || cat /tmp/res.json
+
+          # 対象者が0人のときも OneSignal は 200 で "All included players are not subscribed"
+          # を返す。これは異常ではないので失敗扱いにしない。
+          if [ "$HTTP" -ge 400 ]; then
+            echo "::error::OneSignal への送信に失敗しました (HTTP $HTTP)"
+            exit 1
+          fi
