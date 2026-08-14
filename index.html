@@ -354,8 +354,8 @@ const PASS_RATE = 0.7;
 
 /* ========================= 音楽データ ========================= */
 
-// 階名（移動ド）。キーは主音からの半音数。
-const DEGREE_LABELS = {0:"ド",2:"レ",4:"ミ",5:"ファ",7:"ソ",9:"ラ",11:"シ",12:"ド↑"};
+// 階名（移動ド）。主音からの半音数で引く。和音には音階外の音も出るので12音ぶん用意する。
+const CHROMATIC_LABELS = ["ド","ド♯","レ","レ♯","ミ","ファ","ファ♯","ソ","ソ♯","ラ","ラ♯","シ"];
 
 // 使う音の範囲を段階的に広げる（読譜ドリル・聴音・視唱で共用）
 const DEGREE_STAGES = [
@@ -419,7 +419,8 @@ function todayStr(d){
   return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());
 }
 function parseDay(s){ const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); }
-function daysBetween(a,b){ // b - a（日数）
+function daysBetween(a,b){ // b - a（日数）。日付が欠けているときは NaN
+  if(!a || !b) return NaN;
   return Math.round((parseDay(b)-parseDay(a))/86400000);
 }
 function toast(msg,ms){
@@ -697,9 +698,11 @@ function staffBox(groups, opts, plain){
 
 /* ========================= 問題の生成 ========================= */
 function degreeLabel(semi){
-  if(DEGREE_LABELS[semi]!=null) return DEGREE_LABELS[semi];
-  const base = Math.floor(semi/12)*12, r = semi-base;
-  return (DEGREE_LABELS[r]||("+"+semi)) + (base>0?"↑":"");
+  const oct = Math.floor(semi/12);
+  const name = CHROMATIC_LABELS[((semi%12)+12)%12];
+  if(oct>0) return name + "↑".repeat(Math.min(oct,2));
+  if(oct<0) return name + "↓".repeat(Math.min(-oct,2));
+  return name;
 }
 
 function makeQuestion(type, params, day){
@@ -1204,9 +1207,13 @@ function homeMessage(){
   const last = stats.lastClearedDate;
   const day = Math.min(stats.day, TOTAL_DAYS);
 
-  if(!last && Object.keys(stats.cleared).length===0){
-    return {tone:"new", title:"はじめまして",
-      body:"100日かけて、耳と楽譜を少しずつ結びつけていきます。まずは1問だけ聴いてみましょう。"};
+  // 最終クリア日が無い場合（初回、または記録が途中から欠けている場合）
+  if(!last){
+    return Object.keys(stats.cleared).length===0
+      ? {tone:"new", title:"はじめまして",
+         body:"100日かけて、耳と楽譜を少しずつ結びつけていきます。まずは1問だけ聴いてみましょう。"}
+      : {tone:"restart", title:"また今日から始めましょう",
+         body:"Day"+day+" の続きからどうぞ。気軽に1セットだけでも大丈夫です。"};
   }
   if(last===t){
     return {tone:"done", title:"今日はクリア済み！",
