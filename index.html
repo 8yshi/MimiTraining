@@ -271,6 +271,7 @@ hr.sep{border:none;border-top:1px solid var(--line);margin:14px 0}
     <div class="card">
       <h2>自由練習</h2>
       <p class="small muted" style="margin:6px 0 0">
+        Dayの進み具合に関係なく、どのモードでも練習できます。
         カリキュラムの記録（Day進行・連続日数・正解率）には影響しません。気楽にどうぞ。
       </p>
     </div>
@@ -814,7 +815,7 @@ function buildQuestionList(day, forcedType){
   const list = [];
   if(forcedType){
     const m = modes.find(x=>x.type===forcedType) ||
-              {type:forcedType, params:defaultParamsFor(forcedType, day)};
+              {type:forcedType, params:defaultParamsFor(forcedType)};
     const n = forcedType==="notation" ? 12 : forcedType==="sing" ? 6 : 10;
     for(let i=0;i<n;i++) list.push(makeQuestion(m.type, m.params, day));
     return list;
@@ -837,8 +838,11 @@ function buildQuestionList(day, forcedType){
   }
   return list;
 }
-function defaultParamsFor(type, day){
-  const found = unlockedForDay(Math.max(day,100)).find(m=>m.type===type);
+// カリキュラムでまだ登場していないモードを自由練習で選んだときに使う設定。
+// いきなり最高難度にせず、そのモードが最初に出てくる日＝いちばんやさしい設定から始める。
+function defaultParamsFor(type){
+  const d = unlockDay(type);
+  const found = unlockedForDay(d).find(m=>m.type===type);
   return found ? found.params : {};
 }
 
@@ -1291,17 +1295,19 @@ function freeCountThisWeek(){
 
 /* ========================= 自由練習の選択 ========================= */
 function renderFreeModes(){
+  // 自由練習はカリキュラムの進み具合に関係なく、すべてのモードを選べる
   const day = Math.min(stats.day, TOTAL_DAYS);
-  const unlocked = unlockedForDay(day).map(m=>m.type);
+  const reached = unlockedForDay(day).map(m=>m.type);
   const all = ["interval","notation","chord","dictation","sing","progression"];
   $("#freeModes").innerHTML = all.map(t=>{
-    const on = unlocked.includes(t);
     const m = MODE_META[t];
-    return '<div class="card tight" style="'+(on?"":"opacity:.45")+'">'+
+    const soon = !reached.includes(t);   // カリキュラムではまだ先のモード
+    return '<div class="card tight">'+
       '<div class="opt" style="padding:0;border:none">'+
-        '<div class="l"><b>'+m.label+'</b><span>'+m.desc+'</span></div>'+
-        (on ? '<button class="btn small" style="width:auto;margin:0;padding:9px 16px" data-t="'+t+'">やる</button>'
-            : '<span class="xsmall muted">Day'+unlockDay(t)+'〜</span>')+
+        '<div class="l"><b>'+m.label+'</b><span>'+m.desc+
+          (soon ? '<br>カリキュラムではDay'+unlockDay(t)+'から登場します' : '')+
+        '</span></div>'+
+        '<button class="btn small" style="width:auto;margin:0;padding:9px 16px" data-t="'+t+'">やる</button>'+
       '</div></div>';
   }).join("");
   $$("#freeModes button[data-t]").forEach(b=>{
